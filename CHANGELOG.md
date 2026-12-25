@@ -6,23 +6,43 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+Rewritten from scratch (keycloak-cluster ADR 0011, TDD-003). Maven coordinates are now
+`io.github.apacheborys:keycloak-legacy-hash`, package `io.github.apacheborys.keycloak.legacyhash`.
+
+### Breaking
+
+- The TYPO3 bcrypt pre-hash is gone: `bcrypt` means plain PHP bcrypt. A wrong password now costs one bcrypt run,
+  not two.
+- `argon2` is no longer registered. Keycloak's built-in provider of that id shadowed it, so it never worked.
+- The jar is now `keycloak-legacy-hash-<version>.jar`, built at the repository root (one module).
+
 ### Added
 
+- New canonical ids: `php-argon2`, `php-bcrypt`, `symfony-message-digest`, `symfony-pbkdf2`, `md5`. `argon`, `argon2i`,
+  `argon2id` and `bcrypt` stay as aliases, so credentials imported with 0.0.1 keep verifying.
+- Symfony `MessageDigestPasswordHasher` and `Pbkdf2PasswordHasher` hashes, with parameters in
+  `credentialData.additionalParameters` and the salt in `secretData.salt`.
+- `prehash=symfony-sha512` for bcrypt hashes made by Symfony, for passwords over 72 bytes or with a NUL byte.
+- Cost limits, configurable per id (for example `--spi-password-hashing-php-argon2-max-memory-kib`). A hash over a
+  limit does not verify and logs one WARN without hash material. A malformed option stops Keycloak at startup.
 - Test vectors from real PHP 8.4 and Symfony 8.2 password hashers (`tools/vectors/generate.php`, written to
-  `src/test/resources/vectors.json`): every planned id and alias, plus negative, malformed and over-limit cases
-  (keycloak-cluster ADR 0011, TDD-003). They are wired into the tests with the rewrite.
+  `src/test/resources/vectors.json`): every id and alias, plus negative, malformed and over-limit cases. The tests run
+  all of them.
 
 ### Changed
 
+- Every comparison is constant-time. A null, blank or malformed input, or an unknown parameter, verifies as `false`.
+- No third-party code in the jar: Spring Security Crypto and AutoService are gone. Argon2, bcrypt and PBKDF2 use
+  the BouncyCastle that Keycloak ships.
 - CI builds against the oldest and latest supported Keycloak (26.0.5 and 26.8.4). Run it locally with
   `make test REPO=standalone-keycloak-password-hashprovider-extension` in keycloak-cluster.
 
 ### Fixed
 
-- The JAR no longer bundles BouncyCastle (`bcprov-jdk18on`, now `provided`): it uses the copy Keycloak ships
-  (1.78.1 in 26.0, 1.86 in 26.8). The bundled 1.78.1 clashed with Keycloak 26.8, which then failed to start
-  (`NISTObjectIdentifiers does not have member field ...`). Checked on Keycloak 26.0.5 and 26.8.4 with the
-  argon, bcrypt and md5 scenarios of the keycloak-cluster stand.
+- The jar no longer bundles BouncyCastle; it uses the copy Keycloak ships (1.78.1 in 26.0, 1.86 in 26.8). The
+  bundled 1.78.1 clashed with Keycloak 26.8, which then failed to start
+  (`NISTObjectIdentifiers does not have member field ...`).
+- MD5 hashes are compared in constant time.
 
 ## [0.0.1] - 2026-03-28
 
