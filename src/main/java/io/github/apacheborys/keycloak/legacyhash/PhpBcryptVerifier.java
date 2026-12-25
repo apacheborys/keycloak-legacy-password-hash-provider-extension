@@ -11,19 +11,20 @@ import java.util.regex.Pattern;
 import org.bouncycastle.crypto.generators.OpenBSDBCrypt;
 
 /**
- * `php-bcrypt`: `$2y$` from password_hash(), `$2a$`/`$2b$` from elsewhere. With `prehash=symfony-sha512`, a password
- * longer than 72 bytes or with a NUL byte is replaced by base64(sha512(password)), as Symfony's native and sodium
- * hashers do; otherwise it is cut to 72 bytes, as PHP does.
+ * `php-bcrypt`: `$2y$` from password_hash(), `$2a$`/`$2b$` from elsewhere. With
+ * `prehash=symfony-sha512`, a password longer than 72 bytes or with a NUL byte is replaced by
+ * base64(sha512(password)), as Symfony's native and sodium hashers do; otherwise it is cut to 72
+ * bytes, as PHP does.
  */
 final class PhpBcryptVerifier implements Verifier {
     static final PhpBcryptVerifier INSTANCE = new PhpBcryptVerifier();
 
-    private static final Pattern BCRYPT = Pattern.compile("\\$2[aby]\\$([0-9]{2})\\$[./A-Za-z0-9]{53}");
+    private static final Pattern BCRYPT =
+            Pattern.compile("\\$2[aby]\\$([0-9]{2})\\$[./A-Za-z0-9]{53}");
     private static final List<LimitOption> LIMITS = List.of(new LimitOption("max-cost", 15, 31));
     private static final int MAX_BYTES = 72;
 
-    private PhpBcryptVerifier() {
-    }
+    private PhpBcryptVerifier() {}
 
     @Override
     public String canonicalId() {
@@ -38,8 +39,11 @@ final class PhpBcryptVerifier implements Verifier {
     @Override
     public boolean verify(final byte[] password, final Credential credential, final Limits limits) {
         credential.allowOnly(Set.of("prehash"));
-        final boolean symfonyPrehash = "symfony-sha512".equals(
-            credential.choice("prehash", "none", Set.of("none", "symfony-sha512")));
+        final boolean symfonyPrehash =
+                "symfony-sha512"
+                        .equals(
+                                credential.choice(
+                                        "prehash", "none", Set.of("none", "symfony-sha512")));
         final Matcher m = BCRYPT.matcher(credential.value());
         if (!m.matches()) {
             throw new IllegalArgumentException("not a $2a$/$2b$/$2y$ bcrypt string");
@@ -54,7 +58,10 @@ final class PhpBcryptVerifier implements Verifier {
         if (symfonyPrehash && (password.length > MAX_BYTES || contains(password, (byte) 0))) {
             input = Base64.getEncoder().encode(sha512(password));
         } else {
-            input = password.length > MAX_BYTES ? Arrays.copyOf(password, MAX_BYTES) : password.clone();
+            input =
+                    password.length > MAX_BYTES
+                            ? Arrays.copyOf(password, MAX_BYTES)
+                            : password.clone();
         }
         try {
             return OpenBSDBCrypt.checkPassword(credential.value(), input);

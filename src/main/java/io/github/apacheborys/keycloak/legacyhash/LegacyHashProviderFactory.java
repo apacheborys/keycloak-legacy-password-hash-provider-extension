@@ -14,10 +14,12 @@ import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.provider.ServerInfoAwareProviderFactory;
 
 /**
- * One registered id. An alias reads its limits from the canonical id's scope, so one option covers both. The
- * admin console shows each id's version, limits and self-test result (Server info, Provider info, password-hashing).
+ * One registered id. An alias reads its limits from the canonical id's scope, so one option covers
+ * both. The admin console shows each id's version, limits and self-test result (Server info,
+ * Provider info, password-hashing).
  */
-public abstract class LegacyHashProviderFactory implements PasswordHashProviderFactory, ServerInfoAwareProviderFactory {
+public abstract class LegacyHashProviderFactory
+        implements PasswordHashProviderFactory, ServerInfoAwareProviderFactory {
     private static final String VERSION = readVersion();
 
     private final String id;
@@ -37,9 +39,10 @@ public abstract class LegacyHashProviderFactory implements PasswordHashProviderF
 
     @Override
     public final void init(final Config.Scope scope) {
-        final Config.Scope canonical = id.equals(verifier.canonicalId())
-            ? scope
-            : Config.scope("password-hashing", verifier.canonicalId());
+        final Config.Scope canonical =
+                id.equals(verifier.canonicalId())
+                        ? scope
+                        : Config.scope("password-hashing", verifier.canonicalId());
         this.limits = Limits.read(verifier, canonical);
     }
 
@@ -53,17 +56,19 @@ public abstract class LegacyHashProviderFactory implements PasswordHashProviderF
         final Map<String, String> info = new LinkedHashMap<>();
         info.put("version", VERSION);
         info.put("self-test", SelfTest.result(verifier));
-        info.put("mode", "verify-only; Keycloak re-hashes into the realm's algorithm at the first login");
+        info.put(
+                "mode",
+                "verify-only; Keycloak re-hashes into the realm's algorithm at the first login");
         if (!id.equals(verifier.canonicalId())) {
             info.put("alias-of", verifier.canonicalId());
         }
-        new TreeMap<>(limits.asMap()).forEach((option, value) -> info.put(option, String.valueOf(value)));
+        new TreeMap<>(limits.asMap())
+                .forEach((option, value) -> info.put(option, String.valueOf(value)));
         return info;
     }
 
     @Override
-    public final void close() {
-    }
+    public final void close() {}
 
     @Override
     public final String getId() {
@@ -71,7 +76,8 @@ public abstract class LegacyHashProviderFactory implements PasswordHashProviderF
     }
 
     private static String readVersion() {
-        try (InputStream in = LegacyHashProviderFactory.class.getResourceAsStream("version.properties")) {
+        try (InputStream in =
+                LegacyHashProviderFactory.class.getResourceAsStream("version.properties")) {
             final Properties properties = new Properties();
             if (in != null) {
                 properties.load(in);

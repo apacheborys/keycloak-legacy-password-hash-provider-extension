@@ -102,7 +102,17 @@ strict limit you set does not show as a broken algorithm. The same data is avail
 ./mvnw verify -Dkeycloak.version=26.8.4       # the latest
 ```
 
+- `verify` runs the quality gates as well. Each one fails the build:
+  - **format**: Spotless with google-java-format, AOSP style. `./mvnw spotless:apply` fixes the code;
+  - **static analysis**: SpotBugs with Find Security Bugs. A justified exception goes into `spotbugs-exclude.xml`
+    with its reason;
+  - **coverage floor**: JaCoCo, 90 % of lines and 80 % of branches. The report is in `target/site/jacoco`;
+  - **compiler warnings**: `-Xlint:all -Werror`;
+  - **pinned plugin versions and Java 17+**: maven-enforcer.
 - The jar is written to `target/keycloak-legacy-hash-<version>.jar`.
+- **The build is reproducible**: the same sources give the same jar bytes. To check a release, rebuild its tag and
+  compare: `git checkout v<version> && ./mvnw -q -DskipTests package && shasum -a 256 target/*.jar`, then compare
+  with the release's `.sha256`.
 - From keycloak-cluster, `make test REPO=standalone-keycloak-password-hashprovider-extension` runs both versions in
   Docker.
 - The tests run `src/test/resources/vectors.json`: hashes made by real PHP and Symfony. Regenerate them with

@@ -18,8 +18,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Runs src/test/resources/vectors.json: hashes made by real PHP and Symfony (tools/vectors/generate.php), with the
- * default limits of ADR 0011.
+ * Runs src/test/resources/vectors.json: hashes made by real PHP and Symfony
+ * (tools/vectors/generate.php), with the default limits of ADR 0011.
  */
 class VectorsTest {
 
@@ -33,14 +33,14 @@ class VectorsTest {
     static Stream<Arguments> vectors() throws IOException {
         final List<Arguments> arguments = new ArrayList<>();
         for (final JsonNode v : load().get("vectors")) {
-            arguments.add(Arguments.of(
-                v.get("name").asText(),
-                v.get("id").asText(),
-                JSON.writeValueAsString(v.get("credentialData")),
-                JSON.writeValueAsString(v.get("secretData")),
-                v.get("password").asText(),
-                v.get("expected").asBoolean()
-            ));
+            arguments.add(
+                    Arguments.of(
+                            v.get("name").asText(),
+                            v.get("id").asText(),
+                            JSON.writeValueAsString(v.get("credentialData")),
+                            JSON.writeValueAsString(v.get("secretData")),
+                            v.get("password").asText(),
+                            v.get("expected").asBoolean()));
         }
         return arguments.stream();
     }
@@ -48,14 +48,15 @@ class VectorsTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("vectors")
     void verifiesLikePhp(
-        final String name,
-        final String id,
-        final String credentialData,
-        final String secretData,
-        final String password,
-        final boolean expected
-    ) {
-        final boolean actual = TestSupport.provider(id).verify(password, TestSupport.credential(credentialData, secretData));
+            final String name,
+            final String id,
+            final String credentialData,
+            final String secretData,
+            final String password,
+            final boolean expected) {
+        final boolean actual =
+                TestSupport.provider(id)
+                        .verify(password, TestSupport.credential(credentialData, secretData));
 
         assertEquals(expected, actual, name);
     }

@@ -12,8 +12,8 @@ Thanks for your interest in improving this project.
 ### Build and test
 
 ```bash
-./mvnw test
-./mvnw -DskipTests package
+./mvnw verify            # tests plus the quality gates: format, SpotBugs, coverage, enforcer
+./mvnw spotless:apply    # fix the formatting
 ```
 
 ## Contribution Workflow
@@ -21,7 +21,7 @@ Thanks for your interest in improving this project.
 1. Fork the repository.
 2. Create a feature branch from `main`.
 3. Make your changes with tests when applicable.
-4. Run `./mvnw test` before opening a PR.
+4. Run `./mvnw verify` before opening a PR. It fails on unformatted code, a SpotBugs finding or a coverage drop.
 5. Open a pull request with a clear description of:
    - problem being solved
    - approach taken

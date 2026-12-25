@@ -14,7 +14,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.keycloak.models.credential.PasswordCredentialModel;
 
-/** ADR 0011 rule 5: configurable limits, checked before any work, aliases follow the canonical id. */
+/**
+ * ADR 0011 rule 5: configurable limits, checked before any work, aliases follow the canonical id.
+ */
 class LimitsTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -44,9 +46,13 @@ class LimitsTest {
 
     @Test
     void bcryptCostLimitIsConfigurable() {
-        final String hash = OpenBSDBCrypt.generate("2y", "secret".getBytes(StandardCharsets.UTF_8), new byte[16], 5);
-        final PasswordCredentialModel credential = TestSupport.credential(
-            "{\"algorithm\":\"php-bcrypt\",\"hashIterations\":5}", "{\"value\":\"" + hash + "\"}");
+        final String hash =
+                OpenBSDBCrypt.generate(
+                        "2y", "secret".getBytes(StandardCharsets.UTF_8), new byte[16], 5);
+        final PasswordCredentialModel credential =
+                TestSupport.credential(
+                        "{\"algorithm\":\"php-bcrypt\",\"hashIterations\":5}",
+                        "{\"value\":\"" + hash + "\"}");
 
         assertTrue(TestSupport.provider("php-bcrypt").verify("secret", credential));
 
@@ -57,25 +63,35 @@ class LimitsTest {
 
     @Test
     void iterationLimitIsConfigurablePerDigestProvider() throws IOException {
-        final Vector digest = vector("symfony-message-digest sha512 base64 5000 salted (Symfony defaults)");
-        final Vector pbkdf2 = vector("symfony-pbkdf2 sha512 base64 1000 40 salted (Symfony defaults)");
+        final Vector digest =
+                vector("symfony-message-digest sha512 base64 5000 salted (Symfony defaults)");
+        final Vector pbkdf2 =
+                vector("symfony-pbkdf2 sha512 base64 1000 40 salted (Symfony defaults)");
 
         TestSupport.configure(Map.of("symfony-message-digest", Map.of("max-iterations", "4999")));
-        assertFalse(TestSupport.provider("symfony-message-digest").verify(digest.password, digest.credential));
-        assertTrue(TestSupport.provider("symfony-pbkdf2").verify(pbkdf2.password, pbkdf2.credential));
+        assertFalse(
+                TestSupport.provider("symfony-message-digest")
+                        .verify(digest.password, digest.credential));
+        assertTrue(
+                TestSupport.provider("symfony-pbkdf2").verify(pbkdf2.password, pbkdf2.credential));
 
         TestSupport.configure(Map.of("symfony-pbkdf2", Map.of("max-iterations", "999")));
-        assertTrue(TestSupport.provider("symfony-message-digest").verify(digest.password, digest.credential));
-        assertFalse(TestSupport.provider("symfony-pbkdf2").verify(pbkdf2.password, pbkdf2.credential));
+        assertTrue(
+                TestSupport.provider("symfony-message-digest")
+                        .verify(digest.password, digest.credential));
+        assertFalse(
+                TestSupport.provider("symfony-pbkdf2").verify(pbkdf2.password, pbkdf2.credential));
     }
 
     @Test
     void pbkdf2LimitCountsOutputBlocks() {
-        // 100000 iterations are under the limit, but a 512-byte sha1 key needs 26 blocks: 2.6 million HMAC runs.
-        final PasswordCredentialModel credential = TestSupport.credential(
-            "{\"algorithm\":\"symfony-pbkdf2\",\"hashIterations\":100000,\"additionalParameters\":"
-                + "{\"hashAlgorithm\":[\"sha1\"],\"iterations\":[\"100000\"],\"keyLength\":[\"512\"]}}",
-            "{\"value\":\"AAAA\"}");
+        // 100000 iterations are under the limit, but a 512-byte sha1 key needs 26 blocks: 2.6
+        // million HMAC runs.
+        final PasswordCredentialModel credential =
+                TestSupport.credential(
+                        "{\"algorithm\":\"symfony-pbkdf2\",\"hashIterations\":100000,\"additionalParameters\":"
+                            + "{\"hashAlgorithm\":[\"sha1\"],\"iterations\":[\"100000\"],\"keyLength\":[\"512\"]}}",
+                        "{\"value\":\"AAAA\"}");
         final long started = System.nanoTime();
 
         assertFalse(TestSupport.provider("symfony-pbkdf2").verify("secret", credential));
@@ -97,21 +113,22 @@ class LimitsTest {
 
     @Test
     void breachMessageCarriesNoHashMaterial() {
-        final LimitExceededException e = new LimitExceededException("php-argon2", "memory", 1048576, 262144);
+        final LimitExceededException e =
+                new LimitExceededException("php-argon2", "memory", 1048576, 262144);
 
         assertTrue(e.getMessage().equals("php-argon2 memory 1048576 > max 262144"), e.getMessage());
     }
 
-    private record Vector(PasswordCredentialModel credential, String password) {
-    }
+    private record Vector(PasswordCredentialModel credential, String password) {}
 
     private static Vector vector(final String name) throws IOException {
         for (final JsonNode v : VectorsTest.load().get("vectors")) {
             if (v.get("name").asText().equals(name)) {
                 return new Vector(
-                    TestSupport.credential(
-                        JSON.writeValueAsString(v.get("credentialData")), JSON.writeValueAsString(v.get("secretData"))),
-                    v.get("password").asText());
+                        TestSupport.credential(
+                                JSON.writeValueAsString(v.get("credentialData")),
+                                JSON.writeValueAsString(v.get("secretData"))),
+                        v.get("password").asText());
             }
         }
         throw new IllegalArgumentException("no vector " + name);

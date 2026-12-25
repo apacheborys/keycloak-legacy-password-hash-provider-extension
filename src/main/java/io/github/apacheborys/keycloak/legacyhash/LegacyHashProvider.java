@@ -8,8 +8,8 @@ import org.keycloak.models.PasswordPolicy;
 import org.keycloak.models.credential.PasswordCredentialModel;
 
 /**
- * Verify-only provider (ADR 0011). After a successful verify Keycloak re-hashes the password into the realm's own
- * algorithm, because {@link #policyCheck} is never satisfied.
+ * Verify-only provider (ADR 0011). After a successful verify Keycloak re-hashes the password into
+ * the realm's own algorithm, because {@link #policyCheck} is never satisfied.
  */
 final class LegacyHashProvider implements PasswordHashProvider {
     private static final Logger LOG = Logger.getLogger(LegacyHashProvider.class);
@@ -33,11 +33,14 @@ final class LegacyHashProvider implements PasswordHashProvider {
         try {
             return verifier.verify(password, Credential.of(credential), limits);
         } catch (LimitExceededException e) {
-            LOG.warnf("legacy-hash: credential %s rejected: %s", credential.getId(), e.getMessage());
+            LOG.warnf(
+                    "legacy-hash: credential %s rejected: %s", credential.getId(), e.getMessage());
             return false;
         } catch (RuntimeException e) {
             // Our messages and BouncyCastle's name the problem, never the hash, salt or password.
-            LOG.debugf("legacy-hash: credential %s (%s) does not verify: %s", credential.getId(), id, e.getMessage());
+            LOG.debugf(
+                    "legacy-hash: credential %s (%s) does not verify: %s",
+                    credential.getId(), id, e.getMessage());
             return false;
         } finally {
             Arrays.fill(password, (byte) 0);
@@ -45,12 +48,14 @@ final class LegacyHashProvider implements PasswordHashProvider {
     }
 
     @Override
-    public boolean policyCheck(final PasswordPolicy policy, final PasswordCredentialModel credential) {
+    public boolean policyCheck(
+            final PasswordPolicy policy, final PasswordCredentialModel credential) {
         return false;
     }
 
     @Override
-    public PasswordCredentialModel encodedCredential(final String rawPassword, final int iterations) {
+    public PasswordCredentialModel encodedCredential(
+            final String rawPassword, final int iterations) {
         throw verifyOnly();
     }
 
@@ -62,11 +67,12 @@ final class LegacyHashProvider implements PasswordHashProvider {
     }
 
     private UnsupportedOperationException verifyOnly() {
-        return new UnsupportedOperationException("verify-only legacy provider " + id
-            + "; set the realm's password hashing to a built-in algorithm");
+        return new UnsupportedOperationException(
+                "verify-only legacy provider "
+                        + id
+                        + "; set the realm's password hashing to a built-in algorithm");
     }
 
     @Override
-    public void close() {
-    }
+    public void close() {}
 }

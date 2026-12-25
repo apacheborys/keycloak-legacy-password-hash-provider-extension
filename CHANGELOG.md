@@ -6,6 +6,16 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+### Build
+
+- Quality gates in `./mvnw verify`:
+  - Spotless (google-java-format, AOSP style; the code was reformatted, with no behavior change);
+  - SpotBugs with Find Security Bugs, failing on any finding;
+  - a JaCoCo coverage floor (90 % lines, 80 % branches);
+  - maven-enforcer (Java 17+, Maven 3.9+, every plugin version pinned).
+- Reproducible build (`project.build.outputTimestamp`): a release jar can be rebuilt from its tag and checked
+  against its `.sha256`.
+
 ## [0.1.0] - 2026-12-25
 
 Rewritten from scratch (keycloak-cluster ADR 0011, TDD-003). Maven coordinates are now

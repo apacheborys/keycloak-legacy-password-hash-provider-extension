@@ -11,23 +11,28 @@ import org.keycloak.models.credential.dto.PasswordCredentialData;
 import org.keycloak.models.credential.dto.PasswordSecretData;
 
 /**
- * What a verifier needs from a stored credential: the hash, the salt bytes (`secretData.salt`, base64 in the JSON)
- * and the parameters (`credentialData.additionalParameters`, one value each).
+ * What a verifier needs from a stored credential: the hash, the salt bytes (`secretData.salt`,
+ * base64 in the JSON) and the parameters (`credentialData.additionalParameters`, one value each).
  */
 record Credential(String value, byte[] salt, Map<String, String> parameters) {
 
     static Credential of(final PasswordCredentialModel model) {
         final PasswordSecretData secret = model.getPasswordSecretData();
         final PasswordCredentialData data = model.getPasswordCredentialData();
-        if (secret == null || data == null || secret.getValue() == null || secret.getValue().isEmpty()) {
+        if (secret == null
+                || data == null
+                || secret.getValue() == null
+                || secret.getValue().isEmpty()) {
             throw new IllegalArgumentException("credential has no hash value");
         }
         final Map<String, String> parameters = new HashMap<>();
         if (data.getAdditionalParameters() != null) {
-            for (final Map.Entry<String, List<String>> e : data.getAdditionalParameters().entrySet()) {
+            for (final Map.Entry<String, List<String>> e :
+                    data.getAdditionalParameters().entrySet()) {
                 final List<String> v = e.getValue();
                 if (v == null || v.size() != 1 || v.get(0) == null) {
-                    throw new IllegalArgumentException("parameter " + e.getKey() + " must have exactly one value");
+                    throw new IllegalArgumentException(
+                            "parameter " + e.getKey() + " must have exactly one value");
                 }
                 parameters.put(e.getKey(), v.get(0));
             }
@@ -70,6 +75,8 @@ record Credential(String value, byte[] salt, Map<String, String> parameters) {
 
     /** The hash value decoded as Symfony's `encode_as_base64` option says. */
     byte[] decodedValue(final String encoding) {
-        return "hex".equals(encoding) ? HexFormat.of().parseHex(value) : Base64.getDecoder().decode(value);
+        return "hex".equals(encoding)
+                ? HexFormat.of().parseHex(value)
+                : Base64.getDecoder().decode(value);
     }
 }

@@ -3,8 +3,7 @@ package io.github.apacheborys.keycloak.legacyhash;
 /** The registered ids (ADR 0011 rules 1 and 3), listed in META-INF/services. */
 public final class LegacyHashFactories {
 
-    private LegacyHashFactories() {
-    }
+    private LegacyHashFactories() {}
 
     public static final class PhpArgon2 extends LegacyHashProviderFactory {
         public PhpArgon2() {
