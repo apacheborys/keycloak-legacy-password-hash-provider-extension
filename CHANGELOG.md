@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
 Rewritten from scratch (keycloak-cluster ADR 0011, TDD-003). Maven coordinates are now
 `io.github.apacheborys:keycloak-legacy-hash`, package `io.github.apacheborys.keycloak.legacyhash`.
 

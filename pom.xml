@@ -8,7 +8,7 @@
          Everything Keycloak already ships is `provided`; the jar contains only this project's classes. -->
     <groupId>io.github.apacheborys</groupId>
     <artifactId>keycloak-legacy-hash</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <packaging>jar</packaging>
 
     <name>Keycloak legacy password hash providers</name>
