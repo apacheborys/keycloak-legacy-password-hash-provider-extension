@@ -25,6 +25,9 @@ Rewritten from scratch (keycloak-cluster ADR 0011, TDD-003). Maven coordinates a
 - `prehash=symfony-sha512` for bcrypt hashes made by Symfony, for passwords over 72 bytes or with a NUL byte.
 - Cost limits, configurable per id (for example `--spi-password-hashing-php-argon2-max-memory-kib`). A hash over a
   limit does not verify and logs one WARN without hash material. A malformed option stops Keycloak at startup.
+- Admin console: Server info → Provider info → password-hashing shows each id's version, self-test result, mode,
+  canonical id (for an alias) and limits. The self-test verifies a known PHP/Symfony hash per algorithm at startup
+  and logs ERROR if it fails.
 - Test vectors from real PHP 8.4 and Symfony 8.2 password hashers (`tools/vectors/generate.php`, written to
   `src/test/resources/vectors.json`): every id and alias, plus negative, malformed and over-limit cases. The tests run
   all of them.
