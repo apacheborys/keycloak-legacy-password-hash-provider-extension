@@ -27,7 +27,11 @@ final class Limits {
         final Map<String, Long> values = new HashMap<>();
         for (final LimitOption option : verifier.limitOptions()) {
             final String raw = scope == null ? null : scope.get(option.name());
-            values.put(option.name(), raw == null ? option.defaultValue() : parse(verifier.canonicalId(), option, raw));
+            values.put(
+                    option.name(),
+                    raw == null
+                            ? option.defaultValue()
+                            : parse(verifier.canonicalId(), option, raw));
         }
         return new Limits(verifier.canonicalId(), values);
     }
@@ -37,7 +41,9 @@ final class Limits {
         return values;
     }
 
-    /** @throws LimitExceededException when {@code value} is over the option's limit */
+    /**
+     * @throws LimitExceededException when {@code value} is over the option's limit
+     */
     void check(final String option, final String parameter, final long value) {
         final long max = values.get(option);
         if (value > max) {
@@ -56,9 +62,12 @@ final class Limits {
         return value;
     }
 
-    private static IllegalStateException invalid(final String id, final LimitOption option, final String raw) {
-        return new IllegalStateException(String.format(
-            "password-hashing %s: option %s must be a whole number from 1 to %d, got '%s'",
-            id, option.name(), option.ceiling(), raw));
+    private static IllegalStateException invalid(
+            final String id, final LimitOption option, final String raw) {
+        return new IllegalStateException(
+                String.format(
+                        "password-hashing %s: option %s must be a whole number from 1 to %d, got"
+                                + " '%s'",
+                        id, option.name(), option.ceiling(), raw));
     }
 }

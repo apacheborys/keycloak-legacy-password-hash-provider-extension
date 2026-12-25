@@ -8,18 +8,20 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * `symfony-message-digest`: Symfony's MessageDigestPasswordHasher. salted = password, or password{salt};
- * d = H(salted), then d = H(d || salted) for the remaining iterations.
+ * `symfony-message-digest`: Symfony's MessageDigestPasswordHasher. salted = password, or
+ * password{salt}; d = H(salted), then d = H(d || salted) for the remaining iterations.
  */
 final class SymfonyMessageDigestVerifier implements Verifier {
     static final SymfonyMessageDigestVerifier INSTANCE = new SymfonyMessageDigestVerifier();
 
-    private static final Map<String, String> ALGORITHMS = Map.of(
-        "md5", "MD5", "sha1", "SHA-1", "sha256", "SHA-256", "sha384", "SHA-384", "sha512", "SHA-512");
-    private static final List<LimitOption> LIMITS = List.of(new LimitOption("max-iterations", 1_000_000, Integer.MAX_VALUE));
+    private static final Map<String, String> ALGORITHMS =
+            Map.of(
+                    "md5", "MD5", "sha1", "SHA-1", "sha256", "SHA-256", "sha384", "SHA-384",
+                    "sha512", "SHA-512");
+    private static final List<LimitOption> LIMITS =
+            List.of(new LimitOption("max-iterations", 1_000_000, Integer.MAX_VALUE));
 
-    private SymfonyMessageDigestVerifier() {
-    }
+    private SymfonyMessageDigestVerifier() {}
 
     @Override
     public String canonicalId() {

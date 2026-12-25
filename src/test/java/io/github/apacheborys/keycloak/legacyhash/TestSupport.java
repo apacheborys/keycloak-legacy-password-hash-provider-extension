@@ -13,34 +13,41 @@ import org.keycloak.models.credential.PasswordCredentialModel;
 
 final class TestSupport {
 
-    private TestSupport() {
-    }
+    private TestSupport() {}
 
-    /** SPI options per provider id, as Keycloak would pass them (`--spi-password-hashing--<id>--<key>`). */
+    /**
+     * SPI options per provider id, as Keycloak would pass them
+     * (`--spi-password-hashing--<id>--<key>`).
+     */
     static void configure(final Map<String, Map<String, String>> optionsById) {
-        Config.init(new Config.ConfigProvider() {
-            @Override
-            public String getProvider(final String spi) {
-                return null;
-            }
+        Config.init(
+                new Config.ConfigProvider() {
+                    @Override
+                    public String getProvider(final String spi) {
+                        return null;
+                    }
 
-            @Override
-            public String getDefaultProvider(final String spi) {
-                return null;
-            }
+                    @Override
+                    public String getDefaultProvider(final String spi) {
+                        return null;
+                    }
 
-            @Override
-            public Config.Scope scope(final String... path) {
-                final String id = path.length > 1 ? path[1] : "";
-                return new MapScope(optionsById.getOrDefault(id, Map.of()));
-            }
-        });
+                    @Override
+                    public Config.Scope scope(final String... path) {
+                        final String id = path.length > 1 ? path[1] : "";
+                        return new MapScope(optionsById.getOrDefault(id, Map.of()));
+                    }
+                });
     }
 
-    /** Every factory registered in META-INF/services, initialised with the options set by {@link #configure}. */
+    /**
+     * Every factory registered in META-INF/services, initialised with the options set by {@link
+     * #configure}.
+     */
     static Map<String, PasswordHashProviderFactory> factories() {
         final Map<String, PasswordHashProviderFactory> byId = new TreeMap<>();
-        for (final PasswordHashProviderFactory factory : ServiceLoader.load(PasswordHashProviderFactory.class)) {
+        for (final PasswordHashProviderFactory factory :
+                ServiceLoader.load(PasswordHashProviderFactory.class)) {
             factory.init(Config.scope("password-hashing", factory.getId()));
             byId.put(factory.getId(), factory);
         }
@@ -56,7 +63,8 @@ final class TestSupport {
     }
 
     /** A credential built the way Keycloak builds it from the stored JSON. */
-    static PasswordCredentialModel credential(final String credentialData, final String secretData) {
+    static PasswordCredentialModel credential(
+            final String credentialData, final String secretData) {
         final CredentialModel model = new CredentialModel();
         model.setId("test-credential");
         model.setType(PasswordCredentialModel.TYPE);
@@ -65,7 +73,9 @@ final class TestSupport {
         return PasswordCredentialModel.createFromCredentialModel(model);
     }
 
-    /** Compiles against Keycloak 26.0 and 26.8 (26.8 adds root() and deprecates getPropertyNames()). */
+    /**
+     * Compiles against Keycloak 26.0 and 26.8 (26.8 adds root() and deprecates getPropertyNames()).
+     */
     @SuppressWarnings("deprecation")
     static final class MapScope implements Config.Scope {
         private final Map<String, String> values;

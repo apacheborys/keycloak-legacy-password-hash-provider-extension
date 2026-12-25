@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Justified SpotBugs exceptions. Each entry says why; keep the list short. -->
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.0.1/spotbugs/etc/findbugsfilter.xsd">
+    <!-- Md5Verifier exists to verify legacy unsalted MD5 hashes once, at the first login; Keycloak then re-hashes
+         the password into its own algorithm (ADR 0011). MD5 is never used to create a hash. -->
+    <Match>
+        <Class name="io.github.apacheborys.keycloak.legacyhash.Md5Verifier"/>
+        <Bug pattern="WEAK_MESSAGE_DIGEST_MD5"/>
+    </Match>
+</FindBugsFilter>

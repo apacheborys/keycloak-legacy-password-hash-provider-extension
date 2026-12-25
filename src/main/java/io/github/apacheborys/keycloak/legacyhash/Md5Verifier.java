@@ -10,8 +10,7 @@ import java.util.Set;
 final class Md5Verifier implements Verifier {
     static final Md5Verifier INSTANCE = new Md5Verifier();
 
-    private Md5Verifier() {
-    }
+    private Md5Verifier() {}
 
     @Override
     public String canonicalId() {
