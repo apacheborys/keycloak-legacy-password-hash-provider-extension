@@ -79,6 +79,22 @@ with the credential id and the parameter, never the hash.
 3. Import users with their hashes. Keycloak re-hashes each one into the realm's algorithm at the first successful
    login. Users who never log in keep the old hash: consider an expiry policy for them.
 
+## Check that it works
+
+Open the admin console of the `master` realm and go to **Server info → Provider info**. Search for
+`password-hashing`, then open **Show more** on any of our ids. Each id shows:
+
+- `version`: the extension's version;
+- `self-test`: `OK`, or `FAILED: …` with the reason;
+- `mode`: verify-only;
+- `alias-of`: for an alias, its canonical id;
+- the limits in force.
+
+At startup each algorithm verifies a known password, made by real PHP and Symfony, and rejects a wrong one. A
+failure is also logged as ERROR (`legacy-hash: self-test of … FAILED`). The self-test uses the default limits, so a
+strict limit you set does not show as a broken algorithm. The same data is available from
+`GET /admin/serverinfo`, under `providers.password-hashing`.
+
 ## Build and test
 
 ```bash

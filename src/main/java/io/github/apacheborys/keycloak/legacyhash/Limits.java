@@ -32,6 +32,11 @@ final class Limits {
         return new Limits(verifier.canonicalId(), values);
     }
 
+    /** Option name to value, in the order the verifier declares them; for the admin console. */
+    Map<String, Long> asMap() {
+        return values;
+    }
+
     /** @throws LimitExceededException when {@code value} is over the option's limit */
     void check(final String option, final String parameter, final long value) {
         final long max = values.get(option);

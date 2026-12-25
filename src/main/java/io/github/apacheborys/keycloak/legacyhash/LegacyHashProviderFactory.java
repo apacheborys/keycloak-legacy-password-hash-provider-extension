@@ -1,15 +1,25 @@
 package io.github.apacheborys.keycloak.legacyhash;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Properties;
+import java.util.TreeMap;
 import org.keycloak.Config;
 import org.keycloak.credential.hash.PasswordHashProvider;
 import org.keycloak.credential.hash.PasswordHashProviderFactory;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.provider.ServerInfoAwareProviderFactory;
 
 /**
- * One registered id. An alias reads its limits from the canonical id's scope, so one option covers both.
+ * One registered id. An alias reads its limits from the canonical id's scope, so one option covers both. The
+ * admin console shows each id's version, limits and self-test result (Server info, Provider info, password-hashing).
  */
-public abstract class LegacyHashProviderFactory implements PasswordHashProviderFactory {
+public abstract class LegacyHashProviderFactory implements PasswordHashProviderFactory, ServerInfoAwareProviderFactory {
+    private static final String VERSION = readVersion();
+
     private final String id;
     private final Verifier verifier;
     private Limits limits;
@@ -35,6 +45,20 @@ public abstract class LegacyHashProviderFactory implements PasswordHashProviderF
 
     @Override
     public final void postInit(final KeycloakSessionFactory factory) {
+        SelfTest.result(verifier);
+    }
+
+    @Override
+    public final Map<String, String> getOperationalInfo() {
+        final Map<String, String> info = new LinkedHashMap<>();
+        info.put("version", VERSION);
+        info.put("self-test", SelfTest.result(verifier));
+        info.put("mode", "verify-only; Keycloak re-hashes into the realm's algorithm at the first login");
+        if (!id.equals(verifier.canonicalId())) {
+            info.put("alias-of", verifier.canonicalId());
+        }
+        new TreeMap<>(limits.asMap()).forEach((option, value) -> info.put(option, String.valueOf(value)));
+        return info;
     }
 
     @Override
@@ -44,5 +68,17 @@ public abstract class LegacyHashProviderFactory implements PasswordHashProviderF
     @Override
     public final String getId() {
         return id;
+    }
+
+    private static String readVersion() {
+        try (InputStream in = LegacyHashProviderFactory.class.getResourceAsStream("version.properties")) {
+            final Properties properties = new Properties();
+            if (in != null) {
+                properties.load(in);
+            }
+            return properties.getProperty("version", "unknown");
+        } catch (IOException e) {
+            return "unknown";
+        }
     }
 }
