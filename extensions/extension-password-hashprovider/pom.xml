@@ -43,9 +43,12 @@
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
+        <!-- Keycloak ships bcprov-jdk18on (1.78.1 in 26.0, 1.86 in 26.8). Bundling our own copy clashes with
+             newer Keycloak versions, which then fail to start. -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
+            <scope>provided</scope>
         </dependency>
 
         <dependency>
@@ -92,7 +95,6 @@
                             <artifactSet>
                                 <includes>
                                     <include>org.springframework.security:spring-security-crypto</include>
-                                    <include>org.bouncycastle:bcprov-jdk18on</include>
                                 </includes>
                             </artifactSet>
                             <filters>

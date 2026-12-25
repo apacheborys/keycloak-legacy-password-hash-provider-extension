@@ -6,6 +6,13 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+### Fixed
+
+- The JAR no longer bundles BouncyCastle (`bcprov-jdk18on`, now `provided`): it uses the copy Keycloak ships
+  (1.78.1 in 26.0, 1.86 in 26.8). The bundled 1.78.1 clashed with Keycloak 26.8, which then failed to start
+  (`NISTObjectIdentifiers does not have member field ...`). Checked on Keycloak 26.0.5 and 26.8.4 with the
+  argon, bcrypt and md5 scenarios of the keycloak-cluster stand.
+
 ## [0.0.1] - 2026-03-28
 
 ### Added
