@@ -1,140 +1,98 @@
-# Keycloak Legacy Password Hash Provider Extension
+# Keycloak legacy password hash providers
 
-Keycloak extension for validating legacy password hashes during user migration, with support for:
+Keycloak verifies the password hashes your PHP or Symfony application already has. Users keep their passwords
+when you move them to Keycloak. At each user's first login, Keycloak replaces the old hash with its own.
 
-- `argon`, `argon2`, `argon2i`, `argon2id` (Argon2 PHC strings)
-- `bcrypt` (standard bcrypt and TYPO3 bcrypt pre-processing)
-- `md5` (legacy unsalted MD5)
+The providers only verify passwords; they never hash new ones. The jar contains nothing but its own classes: it
+uses the BouncyCastle that Keycloak ships. Keycloak 26.0 to 26.8 and Java 17 are supported.
 
-## Why This Extension Exists
+Design and decisions: [ADR 0011](https://github.com/apacheborys/keycloak-cluster/blob/main/docs/architecture/adr/0011-verify-only-legacy-hash-providers.md),
+[TDD-003](https://github.com/apacheborys/keycloak-cluster/blob/main/docs/architecture/tdd/TDD-003-legacy-hash-provider.md).
 
-When migrating users from PHP applications (for example Symfony), passwords are already stored as hashes generated outside Keycloak.
-Without a custom provider, Keycloak cannot validate many of those legacy formats directly, which usually forces immediate password reset for all users.
+## Algorithm ids
 
-This extension solves that migration gap:
+Set `credentialData.algorithm` of the imported password credential to one of these ids:
 
-- It allows Keycloak to verify existing password hashes at login time.
-- It keeps migration transparent for users (no forced reset on day one).
-- It lets you phase out legacy hashes safely while moving identity to Keycloak.
+| id | Hash | Made by |
+|---|---|---|
+| `php-argon2` | PHC `$argon2i$…` / `$argon2id$…` | `password_hash()`, Symfony `native`/`sodium`/`auto`/`argon2*` |
+| `php-bcrypt` | `$2y$…`, `$2a$…`, `$2b$…` | `password_hash()`, Symfony `native`/`auto`/`bcrypt` |
+| `symfony-message-digest` | base64 or hex digest, optional salt | Symfony `MessageDigestPasswordHasher` (`algorithm: sha512`, …) |
+| `symfony-pbkdf2` | base64 or hex PBKDF2, optional salt | Symfony `Pbkdf2PasswordHasher` (`algorithm: pbkdf2`) |
+| `md5` | 32 hex characters, unsalted | legacy |
 
-## Design Goal
+The ids of version 0.0.1 still verify as aliases: `argon`, `argon2i` and `argon2id` (for `php-argon2`), and
+`bcrypt` (for `php-bcrypt`).
+- `argon2` is Keycloak's own provider, and it does not read PHP hashes.
+- The TYPO3 bcrypt pre-hash of 0.0.1 is gone.
 
-This project is intentionally **verification-only** for legacy hashes.
+Parameters that the hash string does not contain go into `credentialData.additionalParameters`, one value per key.
+Defaults are Symfony's.
 
-- `verify(...)` is implemented.
-- `encode(...)` and `encodedCredential(...)` are intentionally not implemented.
+| Parameter | Ids | Values (default) |
+|---|---|---|
+| `hashAlgorithm` | message digest | `md5`, `sha1`, `sha256`, `sha384`, `sha512` (`sha512`) |
+| `hashAlgorithm` | pbkdf2 | `sha1`, `sha256`, `sha384`, `sha512` (`sha512`) |
+| `iterations` | message digest, pbkdf2 | ≥ 1 (5000 for message digest, 1000 for pbkdf2) |
+| `keyLength` | pbkdf2 | bytes, 1–512 (40) |
+| `encoding` | message digest, pbkdf2 | `base64`, `hex` (`base64`) |
+| `prehash` | php-bcrypt | `symfony-sha512` for hashes made by Symfony; it matters for passwords over 72 bytes or with a NUL byte |
 
-Reason: the extension is for compatibility and migration, not for generating new legacy hashes.
-
-## Typical Migration Use Case
-
-1. Import users with existing hash values and algorithm IDs.
-2. Let users authenticate with their current passwords.
-3. Gradually move to your target password policy and lifecycle in Keycloak.
-
-## Supported Algorithm IDs
-
-For imported credentials, `credentialData.algorithm` must match one of:
-
-- Argon2: `argon`, `argon2`, `argon2i`, `argon2id`
-- BCrypt: `bcrypt`
-- MD5: `md5`
-
-## Example Credential Payloads
-
-### Argon2id (PHP/Symfony style)
+The salt goes into `secretData.salt`, base64-encoded, as Keycloak expects. An unknown parameter, a malformed hash or
+an out-of-range value never verifies.
 
 ```json
 {
   "type": "password",
-  "credentialData": "{\"hashIterations\":1,\"algorithm\":\"argon2id\"}",
-  "secretData": "{\"value\":\"$argon2id$v=19$m=65536,t=4,p=1$L0lWVkk4aS41bEg2VFp5Mg$nqhhieV5XW3dr5iTbf3fvpv0bO7/6bEMw2VGSAYMijg\"}"
+  "credentialData": "{\"algorithm\":\"symfony-pbkdf2\",\"hashIterations\":1000,\"additionalParameters\":{\"hashAlgorithm\":[\"sha512\"],\"iterations\":[\"1000\"],\"keyLength\":[\"40\"],\"encoding\":[\"base64\"]}}",
+  "secretData": "{\"value\":\"<base64 hash>\",\"salt\":\"<base64 of the user's salt>\"}"
 }
 ```
 
-### BCrypt
+`apacheborys/keycloak-php-client` and `apacheborys/symfony-keycloak-bundle` build these credentials for you.
 
-```json
-{
-  "type": "password",
-  "credentialData": "{\"hashIterations\":12,\"algorithm\":\"bcrypt\"}",
-  "secretData": "{\"value\":\"$2y$12$4A2DZnwG75qHDSr35BL0vOqdY7oXeA06zRDFsLshRbcdvbrHVR.Xa\"}"
-}
-```
+## Limits
 
-### MD5
+A crafted hash must not make a login expensive. A hash over a limit does not verify. Keycloak then logs one WARN
+with the credential id and the parameter, never the hash.
 
-```json
-{
-  "type": "password",
-  "credentialData": "{\"hashIterations\":1,\"algorithm\":\"md5\"}",
-  "secretData": "{\"value\":\"5f4dcc3b5aa765d61d8327deb882cf99\"}"
-}
-```
+| Option | Default |
+|---|---|
+| `--spi-password-hashing-php-argon2-max-memory-kib` | 262144 (256 MiB) |
+| `--spi-password-hashing-php-argon2-max-iterations` | 10 |
+| `--spi-password-hashing-php-argon2-max-parallelism` | 4 |
+| `--spi-password-hashing-php-bcrypt-max-cost` | 15 |
+| `--spi-password-hashing-symfony-message-digest-max-iterations` | 1000000 |
+| `--spi-password-hashing-symfony-pbkdf2-max-iterations` | 1000000, counted as iterations × output blocks (a 40-byte sha512 key is 1 block, a 512-byte sha1 key is 26) |
 
-## Security Notes
+- This form works on every supported version. Keycloak 26.8 also accepts
+  `--spi-password-hashing--php-argon2--max-memory-kib`; 26.0 silently ignores that form.
+- An option on a canonical id also covers its aliases.
+- A value that is not a positive whole number stops Keycloak at startup.
+- Each argon2 verification holds its memory cost on Keycloak's heap while it runs. Size the heap for the number of
+  first logins you expect at once.
 
-- MD5 support is provided only for migration from legacy systems.
-- Keep legacy algorithms only as long as needed.
-- Prefer strong password policy for all newly set passwords in Keycloak.
+## Install
 
-## Requirements
+1. Put `keycloak-legacy-hash-<version>.jar` into `KEYCLOAK_HOME/providers/`.
+2. Run `kc.sh build`, or start Keycloak in a mode that builds automatically.
+3. Import users with their hashes. Keycloak re-hashes each one into the realm's algorithm at the first successful
+   login. Users who never log in keep the old hash: consider an expiry policy for them.
 
-- JDK 17
-- Keycloak 26.x
-
-## Build
-
-```bash
-cd standalone-keycloak-password-hashprovider-extension
-./mvnw -DskipTests package
-```
-
-Run tests:
+## Build and test
 
 ```bash
-./mvnw test
+./mvnw verify                                 # Keycloak 26.0.5 (the oldest supported)
+./mvnw verify -Dkeycloak.version=26.8.4       # the latest
 ```
 
-Target another Keycloak 26.x patch version:
+- The jar is written to `target/keycloak-legacy-hash-<version>.jar`.
+- From keycloak-cluster, `make test REPO=standalone-keycloak-password-hashprovider-extension` runs both versions in
+  Docker.
+- The tests run `src/test/resources/vectors.json`: hashes made by real PHP and Symfony. Regenerate them with
+  `tools/vectors/generate.php` (instructions in the file).
 
-```bash
-./mvnw -Dkeycloak.version=26.1.0 -DskipTests package
-```
+## Project files
 
-## Artifact
-
-Output JAR:
-
-`extensions/extension-password-hashprovider/target/extension-password-hashprovider-0.0.1.jar`
-
-## Install in Keycloak
-
-1. Copy JAR to `KEYCLOAK_HOME/providers/`
-2. Rebuild Keycloak:
-
-```bash
-KEYCLOAK_HOME/bin/kc.sh build
-```
-
-3. Start Keycloak:
-
-```bash
-KEYCLOAK_HOME/bin/kc.sh start
-```
-
-## Open-Source Project Files
-
-This repository includes standard open-source baseline files:
-
-- `LICENSE` (MIT)
-- `CHANGELOG.md`
-- `CONTRIBUTING.md`
-- `SECURITY.md`
-- `CODE_OF_CONDUCT.md`
-- GitHub templates and CI workflow under `.github/`
-
-## Repository Hygiene Notes
-
-- `.mvn/` is intentionally committed because it is required by the Maven Wrapper (`mvnw`) for reproducible builds.
-- `.vscode/` is intentionally excluded from version control as local IDE configuration.
+`LICENSE` (MIT), `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`. `.mvn/` is committed for
+the Maven Wrapper.
