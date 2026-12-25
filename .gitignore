@@ -4,3 +4,5 @@
 .idea/
 *.iml
 .DS_Store
+tools/vectors/vendor/
+tools/vectors/composer.lock
