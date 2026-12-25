@@ -1,0 +1,14 @@
+{
+    "name": "apacheborys/keycloak-legacy-hash-vectors",
+    "description": "Generates the extension's test vectors with real PHP and Symfony password hashers.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4",
+        "ext-sodium": "*",
+        "symfony/password-hasher": "^7.4 || ^8.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

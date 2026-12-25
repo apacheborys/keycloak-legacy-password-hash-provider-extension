@@ -6,6 +6,17 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+### Added
+
+- Test vectors from real PHP 8.4 and Symfony 8.2 password hashers (`tools/vectors/generate.php`, written to
+  `src/test/resources/vectors.json`): every planned id and alias, plus negative, malformed and over-limit cases
+  (keycloak-cluster ADR 0011, TDD-003). They are wired into the tests with the rewrite.
+
+### Changed
+
+- CI builds against the oldest and latest supported Keycloak (26.0.5 and 26.8.4). Run it locally with
+  `make test REPO=standalone-keycloak-password-hashprovider-extension` in keycloak-cluster.
+
 ### Fixed
 
 - The JAR no longer bundles BouncyCastle (`bcprov-jdk18on`, now `provided`): it uses the copy Keycloak ships
