@@ -4,7 +4,8 @@ Keycloak verifies the password hashes your PHP or Symfony application already ha
 when you move them to Keycloak. At each user's first login, Keycloak replaces the old hash with its own.
 
 The providers only verify passwords; they never hash new ones. The jar contains nothing but its own classes: it
-uses the BouncyCastle that Keycloak ships. Keycloak 26.0 to 26.8 and Java 17 are supported.
+uses the BouncyCastle that Keycloak ships. Keycloak 26.0 to 26.8 and Java 17 are supported. Keycloak in FIPS mode
+is not: it replaces that BouncyCastle with BouncyCastle FIPS. See the [operating rules](https://github.com/apacheborys/keycloak-cluster/blob/main/docs/stack.md).
 
 Design and decisions: [ADR 0011](https://github.com/apacheborys/keycloak-cluster/blob/main/docs/architecture/adr/0011-verify-only-legacy-hash-providers.md),
 [TDD-003](https://github.com/apacheborys/keycloak-cluster/blob/main/docs/architecture/tdd/TDD-003-legacy-hash-provider.md).
