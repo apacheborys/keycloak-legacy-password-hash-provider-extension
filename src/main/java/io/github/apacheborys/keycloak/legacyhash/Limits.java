@@ -36,6 +36,19 @@ final class Limits {
         return new Limits(verifier.canonicalId(), values);
     }
 
+    boolean has(final String option) {
+        return values.containsKey(option);
+    }
+
+    /** The value of an option the verifier declares. */
+    long value(final String option) {
+        final Long value = values.get(option);
+        if (value == null) {
+            throw new IllegalArgumentException(id + " has no option " + option);
+        }
+        return value;
+    }
+
     /** Option name to value, in the order the verifier declares them; for the admin console. */
     Map<String, Long> asMap() {
         return values;

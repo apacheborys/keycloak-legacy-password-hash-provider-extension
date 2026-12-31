@@ -6,6 +6,16 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+### Added
+
+- A bound on the argon2 verifications running at once on a node (keycloak-cluster TDD-010 §4.7, TASK-092):
+  - options `max-concurrent` (default: the number of CPUs) and `max-wait-ms` (default 10 000);
+  - a verification over the bound waits in arrival order, and after the wait it is refused with an error, not as a
+    wrong password;
+  - the canonical id and its aliases share the bound;
+  - Server info shows `verifications-waited` and `verifications-refused-busy`.
+- No other id is bounded: bcrypt and PBKDF2 cost CPU, not heap.
+
 ### Build
 
 - Quality gates in `./mvnw verify`:

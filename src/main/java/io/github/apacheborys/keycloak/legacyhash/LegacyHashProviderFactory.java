@@ -25,16 +25,19 @@ public abstract class LegacyHashProviderFactory
     private final String id;
     private final Verifier verifier;
     private Limits limits;
+    private ConcurrencyGate gate;
 
     LegacyHashProviderFactory(final String id, final Verifier verifier) {
         this.id = id;
         this.verifier = verifier;
         this.limits = Limits.defaults(verifier);
+        // The gate comes in init(): made here from the defaults, it would replace the gate an alias
+        // already set up from the operator's options, and the aliases would no longer share one.
     }
 
     @Override
     public final PasswordHashProvider create(final KeycloakSession session) {
-        return new LegacyHashProvider(id, verifier, limits);
+        return new LegacyHashProvider(id, verifier, limits, gate);
     }
 
     @Override
@@ -44,6 +47,7 @@ public abstract class LegacyHashProviderFactory
                         ? scope
                         : Config.scope("password-hashing", verifier.canonicalId());
         this.limits = Limits.read(verifier, canonical);
+        this.gate = ConcurrencyGate.of(verifier.canonicalId(), limits);
     }
 
     @Override
@@ -64,6 +68,10 @@ public abstract class LegacyHashProviderFactory
         }
         new TreeMap<>(limits.asMap())
                 .forEach((option, value) -> info.put(option, String.valueOf(value)));
+        if (gate != null) {
+            info.put("verifications-waited", String.valueOf(gate.waits()));
+            info.put("verifications-refused-busy", String.valueOf(gate.refusals()));
+        }
         return info;
     }
 

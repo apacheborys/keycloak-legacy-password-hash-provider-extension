@@ -62,6 +62,8 @@ with the credential id and the parameter, never the hash.
 | `--spi-password-hashing-php-argon2-max-memory-kib` | 262144 (256 MiB) |
 | `--spi-password-hashing-php-argon2-max-iterations` | 10 |
 | `--spi-password-hashing-php-argon2-max-parallelism` | 4 |
+| `--spi-password-hashing-php-argon2-max-concurrent` | the number of CPUs Keycloak sees |
+| `--spi-password-hashing-php-argon2-max-wait-ms` | 10000 (10 s) |
 | `--spi-password-hashing-php-bcrypt-max-cost` | 15 |
 | `--spi-password-hashing-symfony-message-digest-max-iterations` | 1000000 |
 | `--spi-password-hashing-symfony-pbkdf2-max-iterations` | 1000000, counted as iterations × output blocks (a 40-byte sha512 key is 1 block, a 512-byte sha1 key is 26) |
@@ -70,8 +72,14 @@ with the credential id and the parameter, never the hash.
   `--spi-password-hashing--php-argon2--max-memory-kib`; 26.0 silently ignores that form.
 - An option on a canonical id also covers its aliases.
 - A value that is not a positive whole number stops Keycloak at startup.
-- Each argon2 verification holds its memory cost on Keycloak's heap while it runs. Size the heap for the number of
-  first logins you expect at once.
+- Each argon2 verification holds its memory cost on Keycloak's heap while it runs, so at most `max-concurrent` of
+  them run at once on a node. The canonical id and its aliases share that bound.
+  - Others wait their turn, in arrival order, for at most `max-wait-ms`.
+  - A verification still waiting after that is refused. The login fails with an error, not as a wrong password, so
+    the user can try again. Keycloak logs one WARN.
+  - Size the heap for `max-concurrent` × the memory cost of your hashes, on each node.
+  - A first-login storm after a cut-over, without the bound, overloaded two Keycloak nodes with 20 logins of PHP's
+    default argon2id (keycloak-cluster TASK-086).
 
 ## Install
 
@@ -89,7 +97,8 @@ Open the admin console of the `master` realm and go to **Server info → Provide
 - `self-test`: `OK`, or `FAILED: …` with the reason;
 - `mode`: verify-only;
 - `alias-of`: for an alias, its canonical id;
-- the limits in force.
+- the limits in force;
+- for `php-argon2` and its aliases, `verifications-waited` and `verifications-refused-busy` since the start.
 
 At startup each algorithm verifies a known password, made by real PHP and Symfony, and rejects a wrong one. A
 failure is also logged as ERROR (`legacy-hash: self-test of … FAILED`). The self-test uses the default limits, so a
