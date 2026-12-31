@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 ### Added
 
 - A bound on the argon2 verifications running at once on a node (keycloak-cluster TDD-010 §4.7, TASK-092):
