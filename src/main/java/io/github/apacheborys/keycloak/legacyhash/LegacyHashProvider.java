@@ -17,11 +17,17 @@ final class LegacyHashProvider implements PasswordHashProvider {
     private final String id;
     private final Verifier verifier;
     private final Limits limits;
+    private final ConcurrencyGate gate;
 
-    LegacyHashProvider(final String id, final Verifier verifier, final Limits limits) {
+    LegacyHashProvider(
+            final String id,
+            final Verifier verifier,
+            final Limits limits,
+            final ConcurrencyGate gate) {
         this.id = id;
         this.verifier = verifier;
         this.limits = limits;
+        this.gate = gate;
     }
 
     @Override
@@ -31,7 +37,12 @@ final class LegacyHashProvider implements PasswordHashProvider {
         }
         final byte[] password = rawPassword.getBytes(StandardCharsets.UTF_8);
         try {
-            return verifier.verify(password, Credential.of(credential), limits);
+            return gated(password, credential);
+        } catch (VerificationBusyException e) {
+            LOG.warnf(
+                    "legacy-hash: credential %s not verified: %s",
+                    credential.getId(), e.getMessage());
+            throw e;
         } catch (LimitExceededException e) {
             LOG.warnf(
                     "legacy-hash: credential %s rejected: %s", credential.getId(), e.getMessage());
@@ -44,6 +55,18 @@ final class LegacyHashProvider implements PasswordHashProvider {
             return false;
         } finally {
             Arrays.fill(password, (byte) 0);
+        }
+    }
+
+    private boolean gated(final byte[] password, final PasswordCredentialModel credential) {
+        if (gate == null) {
+            return verifier.verify(password, Credential.of(credential), limits);
+        }
+        gate.enter();
+        try {
+            return verifier.verify(password, Credential.of(credential), limits);
+        } finally {
+            gate.leave();
         }
     }
 

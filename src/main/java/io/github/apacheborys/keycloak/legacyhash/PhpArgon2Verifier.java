@@ -16,7 +16,16 @@ final class PhpArgon2Verifier implements Verifier {
             List.of(
                     new LimitOption("max-memory-kib", 262_144, Integer.MAX_VALUE),
                     new LimitOption("max-iterations", 10, Integer.MAX_VALUE),
-                    new LimitOption("max-parallelism", 4, 255));
+                    new LimitOption("max-parallelism", 4, 255),
+                    // Each verification holds its memory cost on Keycloak's heap: bound how many
+                    // run at
+                    // once (TDD-010 §4.7; the spike TASK-086 overloaded two nodes with 20 at 64
+                    // MiB).
+                    new LimitOption(
+                            ConcurrencyGate.MAX_CONCURRENT,
+                            Runtime.getRuntime().availableProcessors(),
+                            1_024),
+                    new LimitOption(ConcurrencyGate.MAX_WAIT_MS, 10_000, 600_000));
 
     private PhpArgon2Verifier() {}
 
